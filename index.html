@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Estoque</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Login Screen -->
+    <div id="login-screen" class="screen active">
+      <div class="login-container">
+        <h2>Login</h2>
+        <input type="text" id="username" placeholder="Usuário" autocomplete="username">
+        <input type="password" id="password" placeholder="Senha" autocomplete="current-password">
+        <button id="login-btn">Entrar</button>
+        <div id="login-error" class="error"></div>
+      </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-screen" class="screen">
+      <header>
+        <h1 id="app-title">Estoque</h1>
+        <button id="logout-btn">Sair</button>
+      </header>
+
+      <nav class="tabs">
+        <button class="tab active" data-tab="products">Produtos</button>
+        <button class="tab admin-only" data-tab="templates" style="display:none">Catálogo</button>
+        <button class="tab admin-only" data-tab="stores" style="display:none">Lojas</button>
+        <button class="tab admin-only" data-tab="users" style="display:none">Usuários</button>
+        <button class="tab admin-only" data-tab="actions" style="display:none">Ações</button>
+      </nav>
+
+      <main id="content">
+        <!-- Products Tab -->
+        <div id="products-tab" class="tab-content active">
+          <div class="actions-bar">
+            <button id="alert-btn" class="btn-secondary">🔔 Alertas</button>
+            <button id="add-product-btn" class="btn-primary">+ Adicionar Produto</button>
+          </div>
+          <div id="products-list" class="list"></div>
+        </div>
+
+        <!-- Templates Tab (Admin) -->
+        <div id="templates-tab" class="tab-content">
+          <div class="actions-bar">
+            <button id="add-template-btn" class="btn-primary">+ Criar Produto</button>
+          </div>
+          <div id="templates-list" class="list"></div>
+        </div>
+
+        <!-- Stores Tab (Admin) -->
+        <div id="stores-tab" class="tab-content">
+          <div class="actions-bar">
+            <button id="add-store-btn" class="btn-primary">+ Criar Loja</button>
+          </div>
+          <div id="stores-list" class="list"></div>
+        </div>
+
+        <!-- Users Tab (Admin) -->
+        <div id="users-tab" class="tab-content">
+          <div class="actions-bar">
+            <button id="add-user-btn" class="btn-primary">+ Criar Usuário</button>
+          </div>
+          <div id="users-list" class="list"></div>
+        </div>
+
+        <!-- Actions Tab (Admin) -->
+        <div id="actions-tab" class="tab-content">
+          <div id="actions-list" class="list"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div id="modal" class="modal"></div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js",
+        "firebase/database": "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js"
+      }
+    }
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
