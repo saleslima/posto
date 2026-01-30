@@ -88,9 +88,8 @@ async function handleLogin() {
       return;
     }
 
-    // Check regular users
-    const usersQuery = query(ref(db, 'users'), orderByChild('username'), equalTo(username));
-    const usersSnapshot = await get(usersQuery);
+    // Check regular users - get all users and find match
+    const usersSnapshot = await get(ref(db, 'users'));
     
     if (!usersSnapshot.exists()) {
       loginError.textContent = 'Usuário não encontrado';
@@ -99,13 +98,17 @@ async function handleLogin() {
 
     let userDocId = null;
     let userData = null;
+    
     usersSnapshot.forEach(child => {
-      userDocId = child.key;
-      userData = child.val();
+      const user = child.val();
+      if (user.username === username) {
+        userDocId = child.key;
+        userData = user;
+      }
     });
 
     if (!userData) {
-      loginError.textContent = 'Erro ao carregar dados do usuário';
+      loginError.textContent = 'Usuário não encontrado';
       return;
     }
 
@@ -125,7 +128,7 @@ async function handleLogin() {
     showMainScreen();
   } catch (error) {
     console.error('Login error:', error);
-    loginError.textContent = 'Erro ao fazer login';
+    loginError.textContent = 'Erro ao fazer login: ' + error.message;
   }
 }
 
@@ -224,9 +227,8 @@ function createProductItem(product) {
       ${badges}
     </div>
     <div class="actions">
-      <button onclick="window.addStock('${product.id}')">Adicionar</button>
-      <button onclick="window.removeStock('${product.id}')">Retirar</button>
-      <button onclick="window.editProduct('${product.id}')" class="danger">Editar</button>
+      <button onclick="window.removeStock('${product.id}')" style="font-size: 20px; font-weight: bold;">−</button>
+      <button onclick="window.addStock('${product.id}')" style="font-size: 20px; font-weight: bold;">+</button>
     </div>
   `;
   
@@ -532,8 +534,10 @@ async function showProductModal() {
         </select>
       </div>
       <div class="form-group">
-        <label>URL da Imagem</label>
-        <input type="url" id="product-image" placeholder="https://...">
+        <label>Imagem do Produto</label>
+        <input type="url" id="product-image-url" placeholder="URL da imagem (https://...)">
+        <div style="text-align: center; margin: 8px 0; color: #999; font-size: 12px;">OU</div>
+        <input type="file" id="product-image-file" accept="image/*">
       </div>
       <div class="form-group">
         <label>Quantidade</label>
@@ -566,11 +570,26 @@ async function showProductModal() {
     const templateSelect = document.getElementById('product-template');
     const selectedOption = templateSelect.options[templateSelect.selectedIndex];
     
+    const imageFile = document.getElementById('product-image-file').files[0];
+    const imageUrl = document.getElementById('product-image-url').value;
+    
+    let finalImageUrl = imageUrl || null;
+    
+    if (imageFile) {
+      // Convert file to base64
+      const reader = new FileReader();
+      const base64Promise = new Promise((resolve) => {
+        reader.onload = (e) => resolve(e.target.result);
+        reader.readAsDataURL(imageFile);
+      });
+      finalImageUrl = await base64Promise;
+    }
+    
     const productData = {
       templateId: templateSelect.value,
       name: selectedOption.dataset.name,
       category: selectedOption.dataset.category,
-      imageUrl: document.getElementById('product-image').value || null,
+      imageUrl: finalImageUrl,
       quantity: parseInt(document.getElementById('product-quantity').value),
       minQuantity: parseInt(document.getElementById('product-min-quantity').value),
       expiryDate: document.getElementById('product-expiry').value,
@@ -691,9 +710,6 @@ async function showUserModal() {
 
 // Stock operations
 async function addStock(productId) {
-  const quantity = prompt('Quantidade para adicionar:');
-  if (!quantity || isNaN(quantity) || quantity <= 0) return;
-
   try {
     const productRef = ref(db, `products/${productId}`);
     const productSnapshot = await get(productRef);
@@ -701,10 +717,10 @@ async function addStock(productId) {
     const productName = productSnapshot.val().name;
 
     await update(productRef, {
-      quantity: currentQuantity + parseInt(quantity)
+      quantity: currentQuantity + 1
     });
 
-    await logAction('Estoque Adicionado', `Produto: ${productName}, Quantidade: +${quantity}`);
+    await logAction('Estoque Adicionado', `Produto: ${productName}, Quantidade: +1`);
   } catch (error) {
     console.error('Error adding stock:', error);
     alert('Erro ao adicionar estoque');
@@ -712,32 +728,29 @@ async function addStock(productId) {
 }
 
 async function removeStock(productId) {
-  const quantity = prompt('Quantidade para retirar:');
-  if (!quantity || isNaN(quantity) || quantity <= 0) return;
-
   try {
     const productRef = ref(db, `products/${productId}`);
     const productSnapshot = await get(productRef);
     const currentQuantity = productSnapshot.val().quantity;
     const productName = productSnapshot.val().name;
 
-    const newQuantity = Math.max(0, currentQuantity - parseInt(quantity));
+    if (currentQuantity <= 0) {
+      alert('Quantidade já está em zero');
+      return;
+    }
 
     await update(productRef, {
-      quantity: newQuantity
+      quantity: currentQuantity - 1
     });
 
-    await logAction('Estoque Retirado', `Produto: ${productName}, Quantidade: -${quantity}`);
+    await logAction('Estoque Retirado', `Produto: ${productName}, Quantidade: -1`);
   } catch (error) {
     console.error('Error removing stock:', error);
     alert('Erro ao retirar estoque');
   }
 }
 
-async function editProduct(productId) {
-  // Implement edit functionality
-  alert('Função de edição em desenvolvimento');
-}
+
 
 // Setup admin template button
 function setupAdminButtons() {
@@ -780,4 +793,3 @@ async function showMainScreen() {
 window.closeModal = closeModal;
 window.addStock = addStock;
 window.removeStock = removeStock;
-window.editProduct = editProduct;
